@@ -1,0 +1,108 @@
+import { ListQueryParams, PaginatedResult } from '../interfaces/common.interface';
+import {
+  AsistenciaAttributes,
+  AsistenciaCreationAttributes,
+  AsistenciaUpdateAttributes,
+  IAsistenciasRepository,
+  ICuotaSocioProvider,
+  SocioCuotaInfo,
+} from '../interfaces/asistencias.interface';
+import { asistenciasMock, sociosCuotaMock } from '../mocks/asistencias.mock';
+import { processMockQuery } from '../utils/queryProcessor';
+
+/**
+ * Implementación en memoria. En la entrega final se reemplaza por
+ * SequelizeAsistenciasRepository (findAndCountAll, findByPk, create, update, destroy)
+ * sin tocar el service, el controller ni el Frontend.
+ */
+export class AsistenciasRepository implements IAsistenciasRepository {
+  private items: AsistenciaAttributes[];
+
+  constructor(initialData: AsistenciaAttributes[] = asistenciasMock) {
+    this.items = initialData.map((item) => ({ ...item }));
+  }
+
+  async findAll(query: ListQueryParams = {}): Promise<PaginatedResult<AsistenciaAttributes>> {
+    return processMockQuery(this.items, query, {
+      searchableFields: ['socio_nombre', 'socio_dni'],
+      filterableFields: ['estado_cuota_al_ingresar', 'metodo_validacion', 'registrado_por'],
+      sortableFields: [
+        'fecha_hora_ingreso',
+        'socio_nombre',
+        'socio_dni',
+        'estado_cuota_al_ingresar',
+        'metodo_validacion',
+        'registrado_por',
+      ],
+      defaultSortBy: 'fecha_hora_ingreso',
+      defaultOrder: 'desc',
+    });
+  }
+
+  async findById(id: string): Promise<AsistenciaAttributes | null> {
+    const found = this.items.find((item) => item.id === id);
+    return found ? { ...found } : null;
+  }
+
+  async findAcceptedByDniSince(dni: string, sinceIso: string): Promise<AsistenciaAttributes[]> {
+    const since = Date.parse(sinceIso);
+    return this.items
+      .filter(
+        (item) =>
+          item.socio_dni === dni &&
+          item.estado_cuota_al_ingresar !== 'DENEGADO' &&
+          Date.parse(item.fecha_hora_ingreso) >= since,
+      )
+      .map((item) => ({ ...item }));
+  }
+
+  async create(data: AsistenciaCreationAttributes): Promise<AsistenciaAttributes> {
+    const maxId = this.items.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0);
+    const created: AsistenciaAttributes = {
+      ...data,
+      id: data.id ?? String(maxId + 1),
+      observacion: data.observacion ?? null,
+      created_at: data.created_at ?? new Date().toISOString(),
+    };
+    this.items.push(created);
+    return { ...created };
+  }
+
+  async update(id: string, data: AsistenciaUpdateAttributes): Promise<AsistenciaAttributes | null> {
+    const index = this.items.findIndex((item) => item.id === id);
+    if (index === -1) return null;
+    this.items[index] = { ...this.items[index], ...data };
+    return { ...this.items[index] };
+  }
+
+  async remove(id: string): Promise<boolean> {
+    const index = this.items.findIndex((item) => item.id === id);
+    if (index === -1) return false;
+    this.items.splice(index, 1);
+    return true;
+  }
+}
+
+const ARG_OFFSET_MS = 3 * 60 * 60 * 1000;
+const MS_DAY = 24 * 60 * 60 * 1000;
+
+/** Proveedor mock de cuotas: calcula el vencimiento relativo al día actual (hora Argentina). */
+export class MockCuotaSocioProvider implements ICuotaSocioProvider {
+  async findByDni(dni: string): Promise<SocioCuotaInfo | null> {
+    const socio = sociosCuotaMock.find((s) => s.dni === dni);
+    if (!socio) return null;
+
+    const hoy = new Date(Date.now() - ARG_OFFSET_MS).toISOString().slice(0, 10);
+    const vencimiento = new Date(Date.parse(hoy) + socio.diasParaVencer * MS_DAY)
+      .toISOString()
+      .slice(0, 10);
+
+    return {
+      socio_id: socio.id,
+      socio_nombre: socio.nombre,
+      socio_dni: socio.dni,
+      fecha_vencimiento: vencimiento,
+      activo: socio.activo !== false,
+    };
+  }
+}
