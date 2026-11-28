@@ -1,0 +1,18 @@
+# Dependencias
+**/node_modules/
+
+# Variables de entorno (NUNCA subir .env, solo sample.env)
+.env
+**/.env
+**/.env.local
+**/.env.*.local
+
+# Compilados y builds
+**/dist/
+**/build/
+
+# Logs y archivos del SO / editor
+*.log
+npm-debug.log*
+**/.DS_Store
+Thumbs.db
