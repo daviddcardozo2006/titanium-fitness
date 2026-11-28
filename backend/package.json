@@ -8,8 +8,10 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "lint": "eslint src",
-    "lint:fix": "eslint src --fix"
-},
+    "lint:fix": "eslint src --fix",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
@@ -27,6 +29,7 @@
     "globals": "^17.14.0",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
   }
 }
