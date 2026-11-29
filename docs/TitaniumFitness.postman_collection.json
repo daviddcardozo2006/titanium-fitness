@@ -1,0 +1,924 @@
+{
+  "info": {
+    "_postman_id": "56d60f42-e6ff-5218-a31d-6d3e4a6f8330",
+    "name": "TitaniumFitness",
+    "description": "API del prototipo Titanium Fitness. Elegí el entorno local o deploy, ejecutá un login de la carpeta auth y después el resto de las requests. Todas las respuestas usan el formato { msg, code, data, meta? }.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "pago_id",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "auth",
+      "description": "Inicio de sesión. Cada login guarda el JWT en la variable de colección {{token}}, que usan todas las demás requests (Authorization: Bearer).",
+      "item": [
+        {
+          "name": "Login Admin (Fer)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/auth/login",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Dueño / Administrador. Único rol que puede anular pagos.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"fer@titanium.com\",\n  \"password\": \"Admin123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Formato unificado { msg, code, data }', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "const { token, user } = pm.response.json().data;",
+                  "pm.collectionVariables.set('token', token);",
+                  "pm.test('Devuelve token y usuario sin password_hash', () => {",
+                  "  pm.expect(token).to.be.a('string');",
+                  "  pm.expect(user).to.not.have.property('password_hash');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Staff (Lauti)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/auth/login",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Profesor del turno tarde. Los cobros quedan registrados a su nombre.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"lauti@titanium.com\",\n  \"password\": \"Staff123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Formato unificado { msg, code, data }', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "const { token, user } = pm.response.json().data;",
+                  "pm.collectionVariables.set('token', token);",
+                  "pm.test('Devuelve token y usuario sin password_hash', () => {",
+                  "  pm.expect(token).to.be.a('string');",
+                  "  pm.expect(user).to.not.have.property('password_hash');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Staff (Ale)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/auth/login",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Profesor del turno tarde-noche.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ale@titanium.com\",\n  \"password\": \"Staff123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Formato unificado { msg, code, data }', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "const { token, user } = pm.response.json().data;",
+                  "pm.collectionVariables.set('token', token);",
+                  "pm.test('Devuelve token y usuario sin password_hash', () => {",
+                  "  pm.expect(token).to.be.a('string');",
+                  "  pm.expect(user).to.not.have.property('password_hash');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Socio",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/auth/login",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Socio: no tiene acceso a la caja (403 en /pagos).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"socio@titanium.com\",\n  \"password\": \"Socio123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Formato unificado { msg, code, data }', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "const { token, user } = pm.response.json().data;",
+                  "pm.collectionVariables.set('token', token);",
+                  "pm.test('Devuelve token y usuario sin password_hash', () => {",
+                  "  pm.expect(token).to.be.a('string');",
+                  "  pm.expect(user).to.not.have.property('password_hash');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pagos (Naim Neman)",
+      "description": "Pagos y Cuotas. Requiere sesión ADMIN o STAFF (ejecutar antes un login de la carpeta auth). Anular requiere ADMIN.",
+      "item": [
+        {
+          "name": "Listar pagos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/pagos?page=1&limit=10&sortBy=fecha_pago&order=desc",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "pagos"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false,
+                  "description": "Página (desde 1)"
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "disabled": false,
+                  "description": "Registros por página: 5, 10 o 20 (máx. 100)"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "fecha_pago",
+                  "disabled": false,
+                  "description": "fecha_pago, numero_comprobante, socio_nombre, plan_nombre, monto, metodo_pago, registrado_por, turno"
+                },
+                {
+                  "key": "order",
+                  "value": "desc",
+                  "disabled": false,
+                  "description": "asc | desc"
+                },
+                {
+                  "key": "search",
+                  "value": "gomez",
+                  "disabled": true,
+                  "description": "Busca en socio_nombre, socio_dni y numero_comprobante"
+                },
+                {
+                  "key": "metodo_pago",
+                  "value": "EFECTIVO",
+                  "disabled": true,
+                  "description": "EFECTIVO | TRANSFERENCIA | MERCADO_PAGO"
+                },
+                {
+                  "key": "registrado_por",
+                  "value": "Lauti",
+                  "disabled": true,
+                  "description": "Fer | Lauti | Ale"
+                },
+                {
+                  "key": "turno",
+                  "value": "TARDE",
+                  "disabled": true,
+                  "description": "MAÑANA | TARDE | NOCHE"
+                },
+                {
+                  "key": "anulado",
+                  "value": "false",
+                  "disabled": true,
+                  "description": "true | false"
+                },
+                {
+                  "key": "socio_id",
+                  "value": "1",
+                  "disabled": true,
+                  "description": "ID del socio"
+                },
+                {
+                  "key": "plan_id",
+                  "value": "1",
+                  "disabled": true,
+                  "description": "ID del plan"
+                },
+                {
+                  "key": "desde",
+                  "value": "2026-11-01",
+                  "disabled": true,
+                  "description": "Día de fecha_pago (hora Argentina) desde, YYYY-MM-DD"
+                },
+                {
+                  "key": "hasta",
+                  "value": "2026-11-30",
+                  "disabled": true,
+                  "description": "Día de fecha_pago (hora Argentina) hasta, YYYY-MM-DD"
+                }
+              ]
+            },
+            "description": "Listado paginado con búsqueda, filtros y orden. Activá los query params deshabilitados para filtrar."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Formato unificado { msg, code, data }', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "pm.test('Incluye meta de paginado', () => pm.expect(pm.response.json().meta).to.include.keys('total', 'page', 'limit', 'totalPages'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resumen de caja",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/pagos/resumen",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "pagos",
+                "resumen"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "gomez",
+                  "disabled": true,
+                  "description": "Busca en socio_nombre, socio_dni y numero_comprobante"
+                },
+                {
+                  "key": "metodo_pago",
+                  "value": "EFECTIVO",
+                  "disabled": true,
+                  "description": "EFECTIVO | TRANSFERENCIA | MERCADO_PAGO"
+                },
+                {
+                  "key": "registrado_por",
+                  "value": "Lauti",
+                  "disabled": true,
+                  "description": "Fer | Lauti | Ale"
+                },
+                {
+                  "key": "turno",
+                  "value": "TARDE",
+                  "disabled": true,
+                  "description": "MAÑANA | TARDE | NOCHE"
+                },
+                {
+                  "key": "anulado",
+                  "value": "false",
+                  "disabled": true,
+                  "description": "true | false"
+                },
+                {
+                  "key": "socio_id",
+                  "value": "1",
+                  "disabled": true,
+                  "description": "ID del socio"
+                },
+                {
+                  "key": "plan_id",
+                  "value": "1",
+                  "disabled": true,
+                  "description": "ID del plan"
+                },
+                {
+                  "key": "desde",
+                  "value": "2026-11-01",
+                  "disabled": true,
+                  "description": "Día de fecha_pago (hora Argentina) desde, YYYY-MM-DD"
+                },
+                {
+                  "key": "hasta",
+                  "value": "2026-11-30",
+                  "disabled": true,
+                  "description": "Día de fecha_pago (hora Argentina) hasta, YYYY-MM-DD"
+                }
+              ]
+            },
+            "description": "Recaudación de los cobros vigentes (no anulados) con los mismos filtros del listado: { cantidad, monto_total, por_metodo }."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Formato unificado { msg, code, data }', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "pm.test('Incluye totales por método', () => pm.expect(pm.response.json().data.por_metodo).to.include.keys('EFECTIVO', 'TRANSFERENCIA', 'MERCADO_PAGO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar pago",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/pagos",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "pagos"
+              ]
+            },
+            "description": "Cobro o renovación. monto es opcional (por defecto, el precio del plan). registrado_por y turno salen de la sesión y de la hora del cobro. Guarda el id en {{pago_id}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"socio_id\": \"20\",\n  \"plan_id\": \"1\",\n  \"metodo_pago\": \"EFECTIVO\",\n  \"monto\": 38000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Formato unificado { msg, code, data }', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                  "  pm.expect(body.code).to.eql(201);",
+                  "});",
+                  "const pago = pm.response.json().data;",
+                  "pm.collectionVariables.set('pago_id', pago.id);",
+                  "pm.test('Genera comprobante TF-AAAA-NNNN y período', () => {",
+                  "  pm.expect(pago.numero_comprobante).to.match(/^TF-\\d{4}-\\d{4}$/);",
+                  "  pm.expect(pago.periodo_hasta > pago.periodo_desde).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obtener pago por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/pagos/{{pago_id}}",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "pagos",
+                "{{pago_id}}"
+              ]
+            },
+            "description": "Detalle del comprobante."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Formato unificado { msg, code, data }', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Corregir pago",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/pagos/{{pago_id}}",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "pagos",
+                "{{pago_id}}"
+              ]
+            },
+            "description": "Corrige metodo_pago y/o monto de un pago no anulado.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"metodo_pago\": \"TRANSFERENCIA\",\n  \"monto\": 35000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Formato unificado { msg, code, data }', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "pm.test('Aplica la corrección', () => pm.expect(pm.response.json().data).to.include({ metodo_pago: 'TRANSFERENCIA', monto: 35000 }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anular pago (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/pagos/{{pago_id}}",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "pagos",
+                "{{pago_id}}"
+              ]
+            },
+            "description": "Anulación lógica: el comprobante queda con anulado: true y su motivo. Ejecutar antes \"Login Admin (Fer)\"; con un STAFF responde 403.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Cobro duplicado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Formato unificado { msg, code, data }', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "pm.test('Queda anulado con motivo', () => pm.expect(pm.response.json().data).to.include({ anulado: true, motivo_anulacion: 'Cobro duplicado' }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Casos de error",
+          "item": [
+            {
+              "name": "400 - Payload inválido",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{url_backend}}/pagos",
+                  "host": [
+                    "{{url_backend}}"
+                  ],
+                  "path": [
+                    "pagos"
+                  ]
+                },
+                "description": "zod rechaza plan_id faltante, método inexistente y monto negativo.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"socio_id\": \"20\",\n  \"metodo_pago\": \"CHEQUE\",\n  \"monto\": -100\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Formato unificado { msg, code, data }', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                      "  pm.expect(body.code).to.eql(400);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "404 - Socio inexistente",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{url_backend}}/pagos",
+                  "host": [
+                    "{{url_backend}}"
+                  ],
+                  "path": [
+                    "pagos"
+                  ]
+                },
+                "description": "El socio debe existir.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"socio_id\": \"999\",\n  \"plan_id\": \"1\",\n  \"metodo_pago\": \"EFECTIVO\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Formato unificado { msg, code, data }', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                      "  pm.expect(body.code).to.eql(404);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "409 - Socio dado de baja",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{url_backend}}/pagos",
+                  "host": [
+                    "{{url_backend}}"
+                  ],
+                  "path": [
+                    "pagos"
+                  ]
+                },
+                "description": "No se cobra a un socio inactivo (socio 22).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"socio_id\": \"22\",\n  \"plan_id\": \"1\",\n  \"metodo_pago\": \"EFECTIVO\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Formato unificado { msg, code, data }', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                      "  pm.expect(body.code).to.eql(409);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "409 - Anular un pago ya anulado",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{url_backend}}/pagos/{{pago_id}}",
+                  "host": [
+                    "{{url_backend}}"
+                  ],
+                  "path": [
+                    "pagos",
+                    "{{pago_id}}"
+                  ]
+                },
+                "description": "Requiere haber anulado antes {{pago_id}} con un ADMIN.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"motivo\": \"Otra vez\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Formato unificado { msg, code, data }', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                      "  pm.expect(body.code).to.eql(409);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "404 - Pago inexistente",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{url_backend}}/pagos/999999",
+                  "host": [
+                    "{{url_backend}}"
+                  ],
+                  "path": [
+                    "pagos",
+                    "999999"
+                  ]
+                },
+                "description": "ID que no existe."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Formato unificado { msg, code, data }', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                      "  pm.expect(body.code).to.eql(404);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "401 - Sin sesión",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{url_backend}}/pagos",
+                  "host": [
+                    "{{url_backend}}"
+                  ],
+                  "path": [
+                    "pagos"
+                  ]
+                },
+                "description": "Sin token responde 401.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('Formato unificado { msg, code, data }', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                      "  pm.expect(body.code).to.eql(401);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

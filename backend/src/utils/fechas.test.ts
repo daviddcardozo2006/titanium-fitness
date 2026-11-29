@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { diaArgentina, diasDesdeHoy, diasEntre, sumarDias } from './fechas';
+import { diaArgentina, diasDesdeHoy, diasEntre, sumarDias, turnoDelGimnasio } from './fechas';
+
+describe('turnoDelGimnasio', () => {
+  it.each([
+    ['2026-11-30T07:30:00-03:00', 'MAÑANA'],
+    ['2026-11-30T12:59:00-03:00', 'MAÑANA'],
+    ['2026-11-30T13:00:00-03:00', 'TARDE'],
+    ['2026-11-30T17:59:00-03:00', 'TARDE'],
+    ['2026-11-30T18:00:00-03:00', 'NOCHE'],
+    ['2026-11-30T22:15:00-03:00', 'NOCHE'],
+  ] as const)('%s → %s', (iso, esperado) => {
+    expect(turnoDelGimnasio(new Date(iso))).toBe(esperado);
+  });
+});
 
 describe('diaArgentina', () => {
   it('devuelve el día calendario en hora de Argentina (UTC-3)', () => {
