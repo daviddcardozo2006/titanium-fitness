@@ -7,6 +7,7 @@ import {
   ICuotaSocioProvider,
   SocioCuotaInfo,
 } from '../interfaces/asistencias.interface';
+import { ISociosRepository } from '../interfaces/socios.interface';
 import { asistenciasMock, sociosCuotaMock } from '../mocks/asistencias.mock';
 import { processMockQuery } from '../utils/queryProcessor';
 
@@ -103,6 +104,24 @@ export class MockCuotaSocioProvider implements ICuotaSocioProvider {
       socio_dni: socio.dni,
       fecha_vencimiento: vencimiento,
       activo: socio.activo !== false,
+    };
+  }
+}
+
+/** Adaptador sobre el padrón compartido: el check-in ve los vencimientos que extienden los pagos. */
+export class SociosCuotaAdapter implements ICuotaSocioProvider {
+  constructor(private readonly socios: Pick<ISociosRepository, 'findByDni'>) {}
+
+  async findByDni(dni: string): Promise<SocioCuotaInfo | null> {
+    const s = await this.socios.findByDni(dni);
+    if (!s) return null;
+
+    return {
+      socio_id: s.id,
+      socio_nombre: `${s.nombre} ${s.apellido}`,
+      socio_dni: s.dni,
+      fecha_vencimiento: s.fecha_vencimiento,
+      activo: s.activo,
     };
   }
 }
