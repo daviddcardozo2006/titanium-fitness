@@ -19,3 +19,14 @@ export const sumarDias = (dia: string, cantidad: number): string => {
 /** Para mocks: fecha relativa a hoy, así los estados no quedan desactualizados con el paso de los días. */
 export const diasDesdeHoy = (cantidad: number, hoy: Date = new Date()): string =>
   sumarDias(diaArgentina(hoy), cantidad);
+
+export type Turno = 'MAÑANA' | 'TARDE' | 'NOCHE';
+export const TURNOS: Turno[] = ['MAÑANA', 'TARDE', 'NOCHE'];
+
+/** Turno del gimnasio según la hora de Argentina: mañana hasta las 13, tarde hasta las 18, después noche. */
+export const turnoDelGimnasio = (fecha: Date): Turno => {
+  const hora = new Date(fecha.getTime() - OFFSET_ARGENTINA_MS).getUTCHours();
+  if (hora < 13) return 'MAÑANA';
+  if (hora < 18) return 'TARDE';
+  return 'NOCHE';
+};
