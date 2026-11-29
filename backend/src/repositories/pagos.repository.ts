@@ -9,9 +9,10 @@ import {
   PagoUpdateAttributes,
   PlanPagoInfo,
 } from '../interfaces/pagos.interface';
-import { sociosCuotaMock } from '../mocks/asistencias.mock';
+import { IPlanesRepository } from '../interfaces/planes.interface';
+import { ISociosRepository } from '../interfaces/socios.interface';
 import { pagosMock, planesPagoMock } from '../mocks/pagos.mock';
-import { diaArgentina, diasDesdeHoy } from '../utils/fechas';
+import { diaArgentina } from '../utils/fechas';
 import { processMockQuery, QueryProcessorOptions } from '../utils/queryProcessor';
 
 const QUERY_OPTIONS: QueryProcessorOptions<PagoAttributes> = {
@@ -104,28 +105,39 @@ export class PagosRepository implements IPagosRepository {
   }
 }
 
-/** Socios mock (mismos de asistencias.mock.ts). Guarda en memoria los vencimientos que extienden los pagos. */
-export class MockSociosPagosPort implements ISociosPagosPort {
-  private vencimientos = new Map<string, string>();
+/** Adaptador sobre el padrón compartido: lo que cobra pagos se ve en /socios, el dashboard y el check-in. */
+export class SociosPagosAdapter implements ISociosPagosPort {
+  constructor(private readonly socios: Pick<ISociosRepository, 'findById' | 'actualizarVencimiento'>) {}
 
   async findById(socioId: string): Promise<SocioCuotaInfo | null> {
-    const socio = sociosCuotaMock.find((s) => s.id === socioId);
-    if (!socio) return null;
+    const s = await this.socios.findById(socioId);
+    if (!s) return null;
 
     return {
-      socio_id: socio.id,
-      socio_nombre: socio.nombre,
-      socio_dni: socio.dni,
-      fecha_vencimiento: this.vencimientos.get(socioId) ?? diasDesdeHoy(socio.diasParaVencer),
-      activo: socio.activo !== false,
+      socio_id: s.id,
+      socio_nombre: `${s.nombre} ${s.apellido}`,
+      socio_dni: s.dni,
+      fecha_vencimiento: s.fecha_vencimiento,
+      activo: s.activo,
     };
   }
 
   async actualizarVencimiento(socioId: string, fechaVencimiento: string): Promise<void> {
-    this.vencimientos.set(socioId, fechaVencimiento);
+    await this.socios.actualizarVencimiento(socioId, fechaVencimiento);
   }
 }
 
+/** Adaptador sobre el catálogo de planes. */
+export class PlanesPagosAdapter implements IPlanesPagosPort {
+  constructor(private readonly planes: Pick<IPlanesRepository, 'findById'>) {}
+
+  async findById(planId: string): Promise<PlanPagoInfo | null> {
+    const p = await this.planes.findById(planId);
+    return p ? { plan_id: p.id, nombre: p.nombre, precio: p.precio, duracion_dias: p.duracion_dias } : null;
+  }
+}
+
+/** Planes fijos para los tests del service. */
 export class MockPlanesPagosPort implements IPlanesPagosPort {
   constructor(private readonly planes: PlanPagoInfo[] = planesPagoMock) {}
 

@@ -91,8 +91,8 @@ export interface PlanPagoInfo {
 }
 
 /**
- * Puertos hacia socios y planes. Hoy los cubren mocks propios de pagos;
- * cuando existan socios.repository y planes.repository se reemplazan por adaptadores.
+ * Puertos hacia socios y planes. Los cubren SociosPagosAdapter y PlanesPagosAdapter
+ * (pagos.repository.ts) sobre los repositorios de socios y planes.
  */
 export interface ISociosPagosPort {
   findById(socioId: string): Promise<SocioCuotaInfo | null>;
