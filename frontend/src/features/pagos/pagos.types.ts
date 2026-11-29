@@ -54,6 +54,7 @@ export interface SocioOption {
   nombre: string;
   apellido?: string;
   dni: string;
+  plan_actual?: string;
 }
 
 export const METODO_LABEL: Record<MetodoPago, string> = {

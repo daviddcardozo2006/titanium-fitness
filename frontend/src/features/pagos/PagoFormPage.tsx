@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
+import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { PageHeader } from '../../components/common/PageHeader';
@@ -25,15 +26,26 @@ export const PagoFormPage = () => {
   const queryClient = useQueryClient();
   const planes = useQuery({ queryKey: ['planes'], queryFn: pagosApi.planes });
 
+  // "Cobrar" desde el dashboard o el detalle del socio llega con ?socio_id=<id>.
+  const [searchParams] = useSearchParams();
+  const socioParam = searchParams.get('socio_id') ?? '';
+  const socioInicial = useQuery({
+    queryKey: ['socios', 'detalle', socioParam],
+    queryFn: () => pagosApi.socio(socioParam),
+    enabled: socioParam !== '',
+    retry: false,
+  });
+
   const {
     register,
     control,
     handleSubmit,
     setValue,
+    getValues,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { socio_id: '', plan_id: '', metodo_pago: 'EFECTIVO' },
+    defaultValues: { socio_id: socioParam, plan_id: '', metodo_pago: 'EFECTIVO' },
   });
 
   const mutation = useMutation({
@@ -42,10 +54,20 @@ export const PagoFormPage = () => {
       toast.success(`Pago ${pago.numero_comprobante} registrado. Cuota al día hasta el ${formatDia(pago.periodo_hasta)}.`);
       queryClient.invalidateQueries({ queryKey: ['pagos'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['socios'] });
       navigate(`/pagos/${pago.id}`);
     },
     onError: (error: ApiError) => toast.error(error.msg),
   });
+
+  // Con el socio preseleccionado, se propone su plan actual y su precio.
+  useEffect(() => {
+    const plan = planes.data?.data.find((p) => p.id === socioInicial.data?.data.plan_actual);
+    if (plan && !getValues('plan_id')) {
+      setValue('plan_id', plan.id);
+      setValue('monto', plan.precio, { shouldValidate: true });
+    }
+  }, [planes.data, socioInicial.data, getValues, setValue]);
 
   const onPlanChange = (planId: string) => {
     const plan = planes.data?.data.find((p) => p.id === planId);
@@ -68,7 +90,15 @@ export const PagoFormPage = () => {
           <Controller
             control={control}
             name="socio_id"
-            render={({ field }) => <SocioSelector id="socio_id" value={field.value} onChange={field.onChange} />}
+            render={({ field }) => (
+              <SocioSelector
+                key={socioInicial.data ? 'preseleccionado' : 'vacio'}
+                id="socio_id"
+                value={field.value}
+                onChange={field.onChange}
+                inicial={socioInicial.data?.data}
+              />
+            )}
           />
           {errors.socio_id && <p className="field-error">{errors.socio_id.message}</p>}
         </div>

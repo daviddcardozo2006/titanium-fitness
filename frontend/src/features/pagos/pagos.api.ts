@@ -18,5 +18,6 @@ export const pagosApi = {
   actualizar: (id: string, body: ActualizarPagoBody) => patchData<Pago>(`/pagos/${id}`, body),
   anular: (id: string, motivo: string) => deleteData<Pago>(`/pagos/${id}`, { motivo }),
   planes: () => getPaginated<Plan>('/planes', { limit: 50, activo: 'true' }),
+  socio: (id: string) => getData<SocioOption>(`/socios/${id}`),
   buscarSocios: (search: string) => getPaginated<SocioOption>('/socios', { search, limit: 8 }),
 };

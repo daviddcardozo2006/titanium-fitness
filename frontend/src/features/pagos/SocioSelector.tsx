@@ -1,11 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { pagosApi } from './pagos.api';
+import type { SocioOption } from './pagos.types';
 
 interface SocioSelectorProps {
   value: string;
   onChange: (socioId: string) => void;
   id?: string;
+  /** Socio preseleccionado (por ejemplo, desde /pagos/nuevo?socio_id=19). */
+  inicial?: SocioOption;
 }
 
 const DEBOUNCE_MS = 300;
@@ -14,8 +17,8 @@ const DEBOUNCE_MS = 300;
  * Busca socios por nombre o DNI en GET /socios. Mientras ese módulo no devuelva resultados,
  * se puede escribir el N.º de socio directamente: el backend valida que exista.
  */
-export const SocioSelector = ({ value, onChange, id }: SocioSelectorProps) => {
-  const [text, setText] = useState(value);
+export const SocioSelector = ({ value, onChange, id, inicial }: SocioSelectorProps) => {
+  const [text, setText] = useState(inicial ? etiqueta(inicial) : value);
   const [search, setSearch] = useState('');
 
   useEffect(() => {
@@ -29,7 +32,7 @@ export const SocioSelector = ({ value, onChange, id }: SocioSelectorProps) => {
     enabled: search.length >= 2,
     retry: false,
   });
-  const opciones = socios.data?.data ?? [];
+  const opciones = socios.data?.data ?? (inicial ? [inicial] : []);
 
   const handleChange = (raw: string) => {
     setText(raw);
