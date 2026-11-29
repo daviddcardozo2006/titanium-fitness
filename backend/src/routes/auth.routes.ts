@@ -1,11 +1,18 @@
 import { Router } from 'express';
-import { sendSuccess } from '../utils/apiResponse';
+import { AuthController } from '../controllers/auth.controller';
+import { forgotPasswordSchema, loginSchema, registerSchema } from '../interfaces/auth.interface';
+import { requireRoles } from '../middlewares/authMock.middleware';
+import { validateBody } from '../middlewares/validate';
+import { AuthRepository } from '../repositories/auth.repository';
+import { AuthService } from '../services/auth.service';
 
 const router = Router();
 
-router.get('/', (_req, res) => {
-  void _req;
-  sendSuccess(res, [], 'Módulo auth pendiente de implementación');
-});
+const controller = new AuthController(new AuthService(new AuthRepository()));
+
+router.post('/login', validateBody(loginSchema), controller.login);
+router.post('/register', validateBody(registerSchema), controller.register);
+router.post('/forgot-password', validateBody(forgotPasswordSchema), controller.forgotPassword);
+router.get('/me', requireRoles('ADMIN', 'STAFF', 'SOCIO'), controller.me);
 
 export default router;

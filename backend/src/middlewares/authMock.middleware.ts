@@ -1,19 +1,23 @@
 import { NextFunction, Request, Response } from 'express';
 import { UserRole } from '../interfaces/common.interface';
+import { verifyToken } from '../utils/jwt';
 import { AppError } from './errorHandler';
 
 export interface MockUserContext {
+  id: string;
   role: UserRole;
-  email?: string;
-  name?: string;
+  email: string;
+  name: string;
 }
 
 export interface AuthenticatedRequest extends Request {
   mockUser?: MockUserContext;
 }
 
-const VALID_ROLES: UserRole[] = ['ADMIN', 'STAFF', 'SOCIO'];
-
+/**
+ * Lee el JWT de "Authorization: Bearer <token>" y deja la sesión en req.mockUser.
+ * Sin token sigue de largo (las rutas públicas no lo necesitan); con token inválido o vencido responde 401.
+ */
 export const authMockMiddleware = (
   req: AuthenticatedRequest,
   _res: Response,
@@ -21,18 +25,20 @@ export const authMockMiddleware = (
 ): void => {
   void _res;
 
-  const roleHeader = req.header('x-mock-role')?.toUpperCase() as UserRole | undefined;
-  const emailHeader = req.header('x-mock-email');
-  const nameHeader = req.header('x-mock-name');
-
-  if (roleHeader && VALID_ROLES.includes(roleHeader)) {
-    req.mockUser = {
-      role: roleHeader,
-      email: emailHeader ?? undefined,
-      name: nameHeader ?? undefined,
-    };
+  const header = req.header('authorization');
+  if (!header) {
+    next();
+    return;
   }
 
+  const [scheme, token] = header.split(' ');
+  const payload = scheme?.toLowerCase() === 'bearer' && token ? verifyToken(token) : null;
+  if (!payload) {
+    next(new AppError('Sesión inválida o vencida: volvé a iniciar sesión', 401));
+    return;
+  }
+
+  req.mockUser = { id: payload.sub, role: payload.rol, email: payload.email, name: payload.nombre };
   next();
 };
 
@@ -43,7 +49,7 @@ export const requireRoles = (...allowedRoles: UserRole[]) => {
     const role = req.mockUser?.role;
 
     if (!role) {
-      next(new AppError('No autenticado: falta rol de sesión', 401));
+      next(new AppError('No autenticado: iniciá sesión', 401));
       return;
     }
 
