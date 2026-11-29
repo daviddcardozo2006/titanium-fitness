@@ -31,6 +31,14 @@ export class SociosService {
     return socio;
   }
 
+  /** Portal del socio: solo puede ver la ficha vinculada a su cuenta. */
+  async getPropio(id: string, socioIdDeLaCuenta: string | null): Promise<SocioConEstado> {
+    if (!socioIdDeLaCuenta || socioIdDeLaCuenta !== id) {
+      throw new AppError('Solo podés consultar tu propia ficha de socio', 403);
+    }
+    return this.getById(id);
+  }
+
   /**
    * Alta: DNI único y plan existente. El vencimiento queda fuera de la gracia, así el socio
    * no puede ingresar hasta que se le cobre la primera cuota (y ese período arranca el día del cobro).

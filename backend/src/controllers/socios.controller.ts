@@ -1,6 +1,6 @@
 import { Response } from 'express';
 import { Profesor, PROFESORES } from '../interfaces/asistencias.interface';
-import { ActualizarSocioInput, CrearSocioBody } from '../interfaces/socios.interface';
+import { ActualizarSocioInput, CrearSocioBody, ICuentasSocioPort } from '../interfaces/socios.interface';
 import { AuthenticatedRequest } from '../middlewares/authMock.middleware';
 import { SociosService } from '../services/socios.service';
 import { sendPaginated, sendSuccess } from '../utils/apiResponse';
@@ -13,15 +13,23 @@ const profesorDeSesion = (req: AuthenticatedRequest): Profesor | undefined => {
 };
 
 export class SociosController {
-  constructor(private readonly service: SociosService) {}
+  constructor(
+    private readonly service: SociosService,
+    private readonly cuentas: ICuentasSocioPort,
+  ) {}
 
   list = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     const { data, meta } = await this.service.list(parseListQueryParams(req.query));
     sendPaginated(res, data, meta);
   };
 
+  /** Admin y staff ven cualquier ficha; un SOCIO solo la suya (portal). */
   getById = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-    const socio = await this.service.getById(String(req.params.id));
+    const id = String(req.params.id);
+    const socio =
+      req.mockUser?.role === 'SOCIO'
+        ? await this.service.getPropio(id, await this.cuentas.socioIdDeUsuario(req.mockUser.id))
+        : await this.service.getById(id);
     sendSuccess(res, socio);
   };
 

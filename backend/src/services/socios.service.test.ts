@@ -206,6 +206,21 @@ describe('SociosService', () => {
     });
   });
 
+  describe('portal del socio', () => {
+    it('el socio consulta su propia ficha con el estado de cuota', async () => {
+      const ficha = await service.getPropio('1', '1');
+      expect(ficha).toMatchObject({ id: '1', nombre: 'Martín', apellido: 'Gómez', estado: 'ACTIVO' });
+    });
+
+    it('lanza 403 si intenta ver la ficha de otro socio', async () => {
+      await expect(service.getPropio('2', '1')).rejects.toMatchObject({ statusCode: 403 });
+    });
+
+    it('lanza 403 si la cuenta no está vinculada a ningún socio', async () => {
+      await expect(service.getPropio('1', null)).rejects.toMatchObject({ statusCode: 403 });
+    });
+  });
+
   describe('contrato con pagos (V4)', () => {
     it('extender el vencimiento pasa al socio de VENCIDO a ACTIVO', async () => {
       expect((await repository.findByDni('26678901'))?.estado).toBe('VENCIDO');
