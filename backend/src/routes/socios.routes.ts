@@ -3,6 +3,7 @@ import { SociosController } from '../controllers/socios.controller';
 import { actualizarSocioSchema, crearSocioSchema } from '../interfaces/socios.interface';
 import { requireRoles } from '../middlewares/authMock.middleware';
 import { validateBody } from '../middlewares/validate';
+import { AuthRepository } from '../repositories/auth.repository';
 import { PlanesRepository } from '../repositories/planes.repository';
 import { sociosRepository } from '../repositories/socios.repository';
 import { SociosService } from '../services/socios.service';
@@ -11,15 +12,19 @@ const router = Router();
 
 // Inyección de dependencias: para pasar a Sequelize solo cambian los repositorios.
 const service = new SociosService(sociosRepository, new PlanesRepository());
-const controller = new SociosController(service);
+const usuarios = new AuthRepository();
+const controller = new SociosController(service, {
+  socioIdDeUsuario: async (usuarioId) => (await usuarios.findById(usuarioId))?.socio_id ?? null,
+});
 
 // El padrón lo administran el dueño y los profesores; dar de baja queda reservado al dueño.
-router.use(requireRoles('ADMIN', 'STAFF'));
+// El socio solo consulta su propia ficha desde el portal.
+const staff = requireRoles('ADMIN', 'STAFF');
 
-router.get('/', controller.list);
-router.get('/:id', controller.getById);
-router.post('/', validateBody(crearSocioSchema), controller.create);
-router.patch('/:id', validateBody(actualizarSocioSchema), controller.update);
+router.get('/', staff, controller.list);
+router.get('/:id', requireRoles('ADMIN', 'STAFF', 'SOCIO'), controller.getById);
+router.post('/', staff, validateBody(crearSocioSchema), controller.create);
+router.patch('/:id', staff, validateBody(actualizarSocioSchema), controller.update);
 router.delete('/:id', requireRoles('ADMIN'), controller.remove);
 
 export default router;

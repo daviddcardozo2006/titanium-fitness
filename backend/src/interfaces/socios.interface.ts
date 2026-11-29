@@ -93,3 +93,8 @@ export interface ISociosRepository {
 export interface IPlanesSociosPort {
   findById(id: string): Promise<{ id: string; activo: boolean } | null>;
 }
+
+/** Para el portal: a qué socio está vinculada una cuenta de usuario (lo cubre AuthRepository). */
+export interface ICuentasSocioPort {
+  socioIdDeUsuario(usuarioId: string): Promise<string | null>;
+}
