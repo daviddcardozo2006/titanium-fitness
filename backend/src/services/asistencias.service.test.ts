@@ -180,12 +180,13 @@ describe('AsistenciasService', () => {
       ).rejects.toMatchObject({ statusCode: 400 });
     });
 
-    it('lanza 400 si el profesor que registra no es válido', async () => {
+    it('lanza 401 si no se puede identificar al profesor de la sesión', async () => {
       provider.add('30111222', 10);
 
+      await expect(checkIn('30111222', { registrado_por: undefined })).rejects.toMatchObject({ statusCode: 401 });
       await expect(
         checkIn('30111222', { registrado_por: 'Pedro' as never }),
-      ).rejects.toMatchObject({ statusCode: 400 });
+      ).rejects.toMatchObject({ statusCode: 401 });
     });
 
     it('no guarda ningún registro cuando falla una validación', async () => {
