@@ -1,75 +1,40 @@
-# React + TypeScript + Vite
+# Titanium Fitness · Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+SPA en React + Vite + TypeScript + Tailwind. Usa TanStack Query para los datos y axios (`src/api/httpClient.ts`) para hablar con la API.
 
-Currently, two official plugins are available:
+La guía completa (cómo correr todo el proyecto, usuarios demo y limitaciones del prototipo) está en el [README de la raíz](../README.md).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Correrlo
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+cp sample.env .env   # define VITE_API_URL
+npm install
+npm run dev          # http://localhost:5173
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+| Script | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Chequeo de tipos (`tsc -b`) y build de producción en `dist/` |
+| `npm run preview` | Sirve el build localmente |
+| `npm run lint` | ESLint |
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Deploy (Vercel)
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- Configurá `VITE_API_URL` en el proyecto de Vercel **antes** del build, porque Vite la incorpora al compilar. Si falta, la app apunta a `http://localhost:3000/api/v1`.
+- `vercel.json` redirige todas las rutas a `index.html` para que funcione el router del lado del cliente.
 
+## Estructura
+
+```
+src/
+  api/         cliente HTTP y manejo de errores
+  components/  UI compartida (tablas, filtros, paginación, exportación)
+  context/     sesión (AuthContext)
+  features/    socios, pagos y asistencias (páginas, API y tipos)
+  hooks/       hooks compartidos (por ejemplo, filtros y paginación en la URL)
+  layouts/     layout principal con la navegación
+  pages/       auth, dashboard, portal del socio y perfil
+  router/      rutas y guardas por rol
+  types/       tipos compartidos
 ```
