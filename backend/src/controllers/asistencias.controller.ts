@@ -1,17 +1,14 @@
 import { Response } from 'express';
-import { AsistenciaUpdateAttributes, Profesor, PROFESORES } from '../interfaces/asistencias.interface';
+import { ActualizarAsistenciaInput, CheckInBody, Profesor, PROFESORES } from '../interfaces/asistencias.interface';
 import { AuthenticatedRequest } from '../middlewares/authMock.middleware';
 import { AsistenciasService } from '../services/asistencias.service';
 import { sendPaginated, sendSuccess } from '../utils/apiResponse';
 import { parseListQueryParams } from '../utils/queryProcessor';
 
-/** Lee el profesor desde el body o, si no viene, desde el nombre de la sesión simulada. */
-const resolveProfesor = (req: AuthenticatedRequest): Profesor | undefined => {
-  const fromBody = req.body?.registrado_por as Profesor | undefined;
-  if (fromBody) return fromBody;
-
-  const sessionName = req.mockUser?.name?.trim().split(/\s+/)[0]?.toLowerCase();
-  return PROFESORES.find((p) => p.toLowerCase() === sessionName);
+/** El profesor que registra el ingreso sale de la sesión, nunca del body. */
+const profesorDeSesion = (req: AuthenticatedRequest): Profesor | undefined => {
+  const nombre = req.mockUser?.name?.trim().split(/\s+/)[0]?.toLowerCase();
+  return PROFESORES.find((p) => p.toLowerCase() === nombre);
 };
 
 export class AsistenciasController {
@@ -29,23 +26,14 @@ export class AsistenciasController {
 
   /** POST /asistencias: ejecuta el check-in y devuelve el registro (HABILITADO, EN_GRACIA o DENEGADO). */
   create = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-    const created = await this.service.checkIn({
-      dni: req.body?.dni,
-      metodo_validacion: req.body?.metodo_validacion ?? 'DNI',
-      registrado_por: resolveProfesor(req) as Profesor,
-      observacion: req.body?.observacion,
-    });
+    const body = req.body as CheckInBody;
+    const created = await this.service.checkIn({ ...body, registrado_por: profesorDeSesion(req) });
     sendSuccess(res, created, 'Registro creado correctamente', 201);
   };
 
+  /** PATCH /asistencias/:id: corrección manual de estado, método u observación. */
   update = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-    const body = (req.body ?? {}) as AsistenciaUpdateAttributes;
-    const updated = await this.service.update(String(req.params.id), {
-      estado_cuota_al_ingresar: body.estado_cuota_al_ingresar,
-      metodo_validacion: body.metodo_validacion,
-      registrado_por: body.registrado_por,
-      observacion: body.observacion,
-    });
+    const updated = await this.service.update(String(req.params.id), req.body as ActualizarAsistenciaInput);
     sendSuccess(res, updated, 'Registro actualizado correctamente');
   };
 

@@ -9,6 +9,7 @@ import {
 } from '../interfaces/asistencias.interface';
 import { ISociosRepository } from '../interfaces/socios.interface';
 import { asistenciasMock, sociosCuotaMock } from '../mocks/asistencias.mock';
+import { diaArgentina } from '../utils/fechas';
 import { processMockQuery } from '../utils/queryProcessor';
 
 /**
@@ -24,7 +25,7 @@ export class AsistenciasRepository implements IAsistenciasRepository {
   }
 
   async findAll(query: ListQueryParams = {}): Promise<PaginatedResult<AsistenciaAttributes>> {
-    return processMockQuery(this.items, query, {
+    return processMockQuery(this.filtrarPorFecha(query), query, {
       searchableFields: ['socio_nombre', 'socio_dni'],
       filterableFields: ['estado_cuota_al_ingresar', 'metodo_validacion', 'registrado_por'],
       sortableFields: [
@@ -82,6 +83,18 @@ export class AsistenciasRepository implements IAsistenciasRepository {
     this.items.splice(index, 1);
     return true;
   }
+  /** Filtro por rango de días (desde / hasta, YYYY-MM-DD) sobre la hora de ingreso en Argentina. */
+  private filtrarPorFecha(query: ListQueryParams): AsistenciaAttributes[] {
+    const desde = typeof query.desde === 'string' ? query.desde : undefined;
+    const hasta = typeof query.hasta === 'string' ? query.hasta : undefined;
+    if (!desde && !hasta) return this.items;
+
+    return this.items.filter((item) => {
+      const dia = diaArgentina(new Date(item.fecha_hora_ingreso));
+      return (!desde || dia >= desde) && (!hasta || dia <= hasta);
+    });
+  }
+
 }
 
 const ARG_OFFSET_MS = 3 * 60 * 60 * 1000;

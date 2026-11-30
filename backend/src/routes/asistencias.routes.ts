@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { AsistenciasController } from '../controllers/asistencias.controller';
+import { actualizarAsistenciaSchema, checkInSchema } from '../interfaces/asistencias.interface';
 import { requireRoles } from '../middlewares/authMock.middleware';
+import { validateBody } from '../middlewares/validate';
 import { AsistenciasRepository, SociosCuotaAdapter } from '../repositories/asistencias.repository';
 import { sociosRepository } from '../repositories/socios.repository';
 import { AsistenciasService } from '../services/asistencias.service';
@@ -18,8 +20,8 @@ router.use(requireRoles('ADMIN', 'STAFF'));
 
 router.get('/', controller.list);
 router.get('/:id', controller.getById);
-router.post('/', controller.create);
-router.patch('/:id', controller.update);
+router.post('/', validateBody(checkInSchema), controller.create);
+router.patch('/:id', validateBody(actualizarAsistenciaSchema), controller.update);
 router.delete('/:id', requireRoles('ADMIN'), controller.remove);
 
 export default router;
