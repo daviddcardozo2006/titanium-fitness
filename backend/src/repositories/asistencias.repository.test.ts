@@ -40,3 +40,19 @@ describe('SociosCuotaAdapter sobre el padrón de socios', () => {
     expect((await checkIn()).estado_cuota_al_ingresar).toBe('HABILITADO');
   });
 });
+
+describe('AsistenciasRepository: filtro por fecha (desde / hasta)', () => {
+  const repo = new AsistenciasRepository();
+
+  it('filtra por día calendario de Argentina, con los dos extremos incluidos', async () => {
+    const { data, meta } = await repo.findAll({ desde: '2026-11-24', hasta: '2026-11-24', limit: 100 });
+
+    expect(meta.total).toBe(8);
+    expect(data.every((a) => diaArgentina(new Date(a.fecha_hora_ingreso)) === '2026-11-24')).toBe(true);
+  });
+
+  it('acepta solo desde o solo hasta, y se combina con los otros filtros', async () => {
+    expect((await repo.findAll({ desde: '2026-11-27' })).meta.total).toBe(3);
+    expect((await repo.findAll({ hasta: '2026-11-23', estado_cuota_al_ingresar: 'DENEGADO' })).meta.total).toBe(2);
+  });
+});

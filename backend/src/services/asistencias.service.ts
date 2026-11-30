@@ -1,5 +1,6 @@
 import { AppError } from '../middlewares/errorHandler';
 import {
+  ActualizarAsistenciaInput,
   AsistenciaAttributes,
   AsistenciaUpdateAttributes,
   CheckInInput,
@@ -65,9 +66,10 @@ export class AsistenciasService {
     if (!METODOS_VALIDACION.includes(input.metodo_validacion)) {
       throw new AppError('Método de validación inválido (DNI o QR)', 400);
     }
-    if (!PROFESORES.includes(input.registrado_por)) {
-      throw new AppError('Profesor inválido (Fer, Lauti o Ale)', 400);
+    if (!input.registrado_por || !PROFESORES.includes(input.registrado_por)) {
+      throw new AppError('No se pudo identificar al profesor de la sesión', 401);
     }
+    const registradoPor = input.registrado_por;
 
     const now = this.now();
 
@@ -88,13 +90,14 @@ export class AsistenciasService {
       fecha_hora_ingreso: now.toISOString(),
       estado_cuota_al_ingresar: decision.estado,
       metodo_validacion: input.metodo_validacion,
-      registrado_por: input.registrado_por,
+      registrado_por: registradoPor,
       observacion,
       created_at: now.toISOString(),
     });
   }
 
-  async update(id: string, data: AsistenciaUpdateAttributes): Promise<AsistenciaAttributes> {
+  /** Corrección manual: estado, método y observación. Quién registró el ingreso no se modifica. */
+  async update(id: string, data: ActualizarAsistenciaInput): Promise<AsistenciaAttributes> {
     await this.getById(id);
 
     const patch: AsistenciaUpdateAttributes = {};
@@ -110,12 +113,6 @@ export class AsistenciasService {
         throw new AppError('Método de validación inválido (DNI o QR)', 400);
       }
       patch.metodo_validacion = data.metodo_validacion;
-    }
-    if (data.registrado_por !== undefined) {
-      if (!PROFESORES.includes(data.registrado_por)) {
-        throw new AppError('Profesor inválido (Fer, Lauti o Ale)', 400);
-      }
-      patch.registrado_por = data.registrado_por;
     }
     if (data.observacion !== undefined) {
       patch.observacion = data.observacion === null ? null : String(data.observacion).trim() || null;

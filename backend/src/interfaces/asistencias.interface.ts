@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { ListQueryParams, PaginatedResult } from './common.interface';
 
 export type EstadoCuotaAlIngresar = 'HABILITADO' | 'EN_GRACIA' | 'DENEGADO';
@@ -38,13 +39,30 @@ export type AsistenciaUpdateAttributes = Partial<
   >
 >;
 
-/** Payload del POST /asistencias (check-in en el mostrador). */
+/** Body del POST /asistencias (check-in en el mostrador). El profesor no viaja en el body. */
+export const checkInSchema = z.object({
+  dni: z.string().trim().min(7).max(12),
+  metodo_validacion: z.enum(['DNI', 'QR']).default('DNI'),
+  observacion: z.string().trim().max(200).optional(),
+});
+export type CheckInBody = z.infer<typeof checkInSchema>;
+
+/** Payload del check-in que recibe el service. */
 export interface CheckInInput {
   dni: string;
   metodo_validacion: MetodoValidacion;
-  registrado_por: Profesor;
+  /** Sale de la sesión (Fer, Lauti o Ale), nunca del body. */
+  registrado_por: Profesor | undefined;
   observacion?: string;
 }
+
+/** Body del PATCH /asistencias/:id (corrección manual). registrado_por no se edita: se descarta si viene. */
+export const actualizarAsistenciaSchema = z.object({
+  estado_cuota_al_ingresar: z.enum(['HABILITADO', 'EN_GRACIA', 'DENEGADO']).optional(),
+  metodo_validacion: z.enum(['DNI', 'QR']).optional(),
+  observacion: z.string().trim().max(200).nullable().optional(),
+});
+export type ActualizarAsistenciaInput = z.infer<typeof actualizarAsistenciaSchema>;
 
 export interface IAsistenciasRepository {
   findAll(query?: ListQueryParams): Promise<PaginatedResult<AsistenciaAttributes>>;
