@@ -27,6 +27,14 @@
     {
       "key": "asistencia_id",
       "value": "1"
+    },
+    {
+      "key": "socio_id",
+      "value": "1"
+    },
+    {
+      "key": "dni_nuevo",
+      "value": ""
     }
   ],
   "item": [
@@ -1622,6 +1630,748 @@
                   }
                 }
               ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "socios (David Cardozo)",
+      "description": "Padrón de socios. Requiere sesión ADMIN o STAFF (ejecutar antes un login de la carpeta auth). Dar de baja requiere ADMIN. El estado de cuota (ACTIVO, POR_VENCER, MORA_GRACIA, VENCIDO, INACTIVO) se calcula al leer, nunca se envía.",
+      "item": [
+        {
+          "name": "Listar socios",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/socios?page=1&limit=10&sortBy=apellido&order=asc",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "socios"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "key": "page",
+                  "value": "1",
+                  "description": "Página (desde 1)"
+                },
+                {
+                  "disabled": false,
+                  "key": "limit",
+                  "value": "10",
+                  "description": "Registros por página: 5, 10 o 20 (máx. 100)"
+                },
+                {
+                  "disabled": false,
+                  "key": "sortBy",
+                  "value": "apellido",
+                  "description": "apellido, nombre, dni, plan_actual, fecha_vencimiento, dias_para_vencer, estado, created_at"
+                },
+                {
+                  "disabled": false,
+                  "key": "order",
+                  "value": "asc",
+                  "description": "asc | desc"
+                },
+                {
+                  "disabled": true,
+                  "key": "search",
+                  "value": "gomez",
+                  "description": "Busca en nombre, apellido, dni y email"
+                },
+                {
+                  "disabled": true,
+                  "key": "estado",
+                  "value": "POR_VENCER",
+                  "description": "ACTIVO | POR_VENCER | MORA_GRACIA | VENCIDO | INACTIVO"
+                },
+                {
+                  "disabled": true,
+                  "key": "apto_medico_vigente",
+                  "value": "true",
+                  "description": "true | false"
+                },
+                {
+                  "disabled": true,
+                  "key": "plan_actual",
+                  "value": "1",
+                  "description": "ID del plan (1 a 4)"
+                }
+              ]
+            },
+            "description": "Listado paginado con búsqueda, filtros y orden. Activá los query params deshabilitados para filtrar."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Formato unificado { msg, code, data }', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "pm.test('Incluye meta de paginado', () => pm.expect(pm.response.json().meta).to.include.keys('total', 'page', 'limit', 'totalPages'));",
+                  "pm.test('Cada socio trae su estado calculado', () => pm.response.json().data.forEach((s) => pm.expect(s).to.include.keys('estado', 'dias_para_vencer')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Socios por vencer (alertas a 5 días)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/socios?estado=POR_VENCER&sortBy=dias_para_vencer&order=asc",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "socios"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "key": "estado",
+                  "value": "POR_VENCER"
+                },
+                {
+                  "disabled": false,
+                  "key": "sortBy",
+                  "value": "dias_para_vencer"
+                },
+                {
+                  "disabled": false,
+                  "key": "order",
+                  "value": "asc"
+                }
+              ]
+            },
+            "description": "Socios cuya cuota vence en 0 a 5 días, el más próximo primero."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Formato unificado { msg, code, data }', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "pm.test('Todos están POR_VENCER', () => pm.response.json().data.forEach((s) => pm.expect(s.estado).to.eql('POR_VENCER')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dar de alta socio",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/socios",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "socios"
+              ]
+            },
+            "description": "Alta con DNI único (acepta puntos) y plan existente. created_by sale de la sesión. El socio queda VENCIDO hasta que se le cobra la primera cuota en /pagos. El DNI se genera al azar en el pre-request para poder repetir la request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dni\": \"{{dni_nuevo}}\",\n  \"nombre\": \"Socio\",\n  \"apellido\": \"de Prueba\",\n  \"email\": \"prueba@gmail.com\",\n  \"telefono\": \"381-4000000\",\n  \"apto_medico_vigente\": true,\n  \"plan_actual\": \"1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('dni_nuevo', String(50000000 + Math.floor(Math.random() * 9000000)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Formato unificado { msg, code, data }', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                  "  pm.expect(body.code).to.eql(201);",
+                  "});",
+                  "const socio = pm.response.json().data;",
+                  "pm.collectionVariables.set('socio_id', socio.id);",
+                  "pm.test('Queda activo y sin cuota vigente hasta el primer pago', () => {",
+                  "  pm.expect(socio.activo).to.be.true;",
+                  "  pm.expect(socio.estado).to.eql('VENCIDO');",
+                  "  pm.expect(socio.created_by).to.be.oneOf(['Fer', 'Lauti', 'Ale']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obtener socio por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/socios/{{socio_id}}",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "socios",
+                "{{socio_id}}"
+              ]
+            },
+            "description": "Ficha del socio con estado de cuota y días para el vencimiento."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Formato unificado { msg, code, data }', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "pm.test('Trae el estado calculado', () => pm.expect(pm.response.json().data).to.include.keys('estado', 'dias_para_vencer'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar socio",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/socios/{{socio_id}}",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "socios",
+                "{{socio_id}}"
+              ]
+            },
+            "description": "Actualiza solo los campos enviados (dni, nombre, apellido, email, telefono, apto_medico_vigente, plan_actual; activo: true reactiva una baja). El vencimiento lo maneja pagos.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"telefono\": \"381-4999999\",\n  \"apto_medico_vigente\": false,\n  \"plan_actual\": \"2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Formato unificado { msg, code, data }', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "pm.test('Aplica los cambios', () => pm.expect(pm.response.json().data.plan_actual).to.eql('2'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dar de baja socio (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/socios/{{socio_id}}",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "socios",
+                "{{socio_id}}"
+              ]
+            },
+            "description": "Baja lógica: el socio queda con activo: false y estado INACTIVO; conserva su historial. Ejecutar antes \"Login Admin (Fer)\"; con un STAFF responde 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Formato unificado { msg, code, data }', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "pm.test('Queda INACTIVO', () => pm.expect(pm.response.json().data.estado).to.eql('INACTIVO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reactivar socio",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_backend}}/socios/{{socio_id}}",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "socios",
+                "{{socio_id}}"
+              ]
+            },
+            "description": "Vuelve a activar a un socio dado de baja.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"activo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Formato unificado { msg, code, data }', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "pm.test('Vuelve a estar activo', () => pm.expect(pm.response.json().data.activo).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Casos de error",
+          "item": [
+            {
+              "name": "400 - Payload inválido",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{url_backend}}/socios",
+                  "host": [
+                    "{{url_backend}}"
+                  ],
+                  "path": [
+                    "socios"
+                  ]
+                },
+                "description": "zod rechaza nombre corto, apellido y plan_actual faltantes, DNI corto y email inválido.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"A\",\n  \"dni\": \"12\",\n  \"email\": \"no-es-email\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Error con formato unificado y data null', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.code).to.eql(400);",
+                      "  pm.expect(body.data).to.eql(null);",
+                      "  pm.expect(body.msg).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "409 - DNI duplicado",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{url_backend}}/socios",
+                  "host": [
+                    "{{url_backend}}"
+                  ],
+                  "path": [
+                    "socios"
+                  ]
+                },
+                "description": "El DNI 30123456 ya pertenece a Martín Gómez (socio 1).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Otro\",\n  \"apellido\": \"Martín\",\n  \"dni\": \"30.123.456\",\n  \"plan_actual\": \"1\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error con formato unificado y data null', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.code).to.eql(409);",
+                      "  pm.expect(body.data).to.eql(null);",
+                      "  pm.expect(body.msg).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "404 - Socio inexistente",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{url_backend}}/socios/9999",
+                  "host": [
+                    "{{url_backend}}"
+                  ],
+                  "path": [
+                    "socios",
+                    "9999"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error con formato unificado y data null', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.code).to.eql(404);",
+                      "  pm.expect(body.data).to.eql(null);",
+                      "  pm.expect(body.msg).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "404 - Plan inexistente",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{url_backend}}/socios",
+                  "host": [
+                    "{{url_backend}}"
+                  ],
+                  "path": [
+                    "socios"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Socio\",\n  \"apellido\": \"Sin Plan\",\n  \"dni\": \"49999999\",\n  \"plan_actual\": \"99\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Error con formato unificado y data null', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.code).to.eql(404);",
+                      "  pm.expect(body.data).to.eql(null);",
+                      "  pm.expect(body.msg).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "409 - Baja de un socio ya dado de baja (ADMIN)",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{url_backend}}/socios/22",
+                  "host": [
+                    "{{url_backend}}"
+                  ],
+                  "path": [
+                    "socios",
+                    "22"
+                  ]
+                },
+                "description": "Paula Ríos (socio 22) ya está dada de baja. Requiere \"Login Admin (Fer)\"."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Error con formato unificado y data null', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.code).to.eql(409);",
+                      "  pm.expect(body.data).to.eql(null);",
+                      "  pm.expect(body.msg).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "401 - Sin sesión",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{url_backend}}/socios",
+                  "host": [
+                    "{{url_backend}}"
+                  ],
+                  "path": [
+                    "socios"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                      "pm.test('Error con formato unificado y data null', () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.code).to.eql(401);",
+                      "  pm.expect(body.data).to.eql(null);",
+                      "  pm.expect(body.msg).to.be.a('string');",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dashboard (David Cardozo)",
+      "description": "Resumen para el inicio (ADMIN o STAFF) y ficha propia del portal (SOCIO).",
+      "item": [
+        {
+          "name": "Resumen del dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/dashboard/summary",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "dashboard",
+                "summary"
+              ]
+            },
+            "description": "Socios por estado de cuota, alertas de vencimiento a 5 días y socios en período de gracia. Requiere ADMIN o STAFF."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Formato unificado { msg, code, data }', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "const { socios, alertas_vencimiento, en_gracia } = pm.response.json().data;",
+                  "pm.test('Cuenta los socios por estado', () => pm.expect(socios.por_estado).to.include.keys('ACTIVO', 'POR_VENCER', 'MORA_GRACIA', 'VENCIDO', 'INACTIVO'));",
+                  "pm.test('Las alertas son POR_VENCER y las de gracia MORA_GRACIA', () => {",
+                  "  alertas_vencimiento.forEach((a) => pm.expect(a.estado).to.eql('POR_VENCER'));",
+                  "  en_gracia.forEach((a) => pm.expect(a.estado).to.eql('MORA_GRACIA'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Portal: mi ficha (SOCIO)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/socios/1",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "socios",
+                "1"
+              ]
+            },
+            "description": "Ejecutar antes \"Login Socio\": la cuenta socio@titanium.com está vinculada al socio 1."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Formato unificado { msg, code, data }', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.include.keys('msg', 'code', 'data');",
+                  "  pm.expect(body.code).to.eql(200);",
+                  "});",
+                  "pm.test('Es la ficha propia', () => pm.expect(pm.response.json().data.id).to.eql('1'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 - Portal: ficha de otro socio (SOCIO)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{url_backend}}/socios/2",
+              "host": [
+                "{{url_backend}}"
+              ],
+              "path": [
+                "socios",
+                "2"
+              ]
+            },
+            "description": "Ejecutar antes \"Login Socio\": un socio solo puede ver su propia ficha."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Error con formato unificado y data null', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.code).to.eql(403);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.msg).to.be.a('string');",
+                  "});"
+                ]
+              }
             }
           ]
         }
