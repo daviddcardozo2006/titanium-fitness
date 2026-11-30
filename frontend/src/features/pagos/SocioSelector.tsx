@@ -14,8 +14,8 @@ interface SocioSelectorProps {
 const DEBOUNCE_MS = 300;
 
 /**
- * Busca socios por nombre o DNI en GET /socios. Mientras ese módulo no devuelva resultados,
- * se puede escribir el N.º de socio directamente: el backend valida que exista.
+ * Busca socios por nombre o DNI en GET /socios. También acepta el N.º de socio escrito a mano
+ * (solo dígitos; el backend valida que exista). Cualquier otro texto no selecciona a nadie.
  */
 export const SocioSelector = ({ value, onChange, id, inicial }: SocioSelectorProps) => {
   const [text, setText] = useState(inicial ? etiqueta(inicial) : value);
@@ -37,7 +37,8 @@ export const SocioSelector = ({ value, onChange, id, inicial }: SocioSelectorPro
   const handleChange = (raw: string) => {
     setText(raw);
     const elegido = opciones.find((s) => etiqueta(s) === raw);
-    onChange(elegido ? elegido.id : raw.trim());
+    const numero = raw.trim();
+    onChange(elegido ? elegido.id : /^\d+$/.test(numero) ? numero : '');
   };
 
   return (
