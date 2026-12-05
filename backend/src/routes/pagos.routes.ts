@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { PagosController } from '../controllers/pagos.controller';
 import { actualizarPagoSchema, registrarPagoSchema } from '../interfaces/pagos.interface';
-import { requireRoles } from '../middlewares/authMock.middleware';
+import { requireRoles } from '../middlewares/auth.middleware';
 import { validateBody } from '../middlewares/validate';
 import { PagosRepository, PlanesPagosAdapter, SociosPagosAdapter } from '../repositories/pagos.repository';
 import { PlanesRepository } from '../repositories/planes.repository';

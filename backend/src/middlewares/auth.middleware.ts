@@ -3,7 +3,7 @@ import { UserRole } from '../interfaces/common.interface';
 import { verifyToken } from '../utils/jwt';
 import { AppError } from './errorHandler';
 
-export interface MockUserContext {
+export interface SessionUser {
   id: string;
   role: UserRole;
   email: string;
@@ -11,14 +11,14 @@ export interface MockUserContext {
 }
 
 export interface AuthenticatedRequest extends Request {
-  mockUser?: MockUserContext;
+  sessionUser?: SessionUser;
 }
 
 /**
- * Lee el JWT de "Authorization: Bearer <token>" y deja la sesión en req.mockUser.
+ * Lee el JWT de "Authorization: Bearer <token>" y deja la sesión en req.sessionUser.
  * Sin token sigue de largo (las rutas públicas no lo necesitan); con token inválido o vencido responde 401.
  */
-export const authMockMiddleware = (
+export const authMiddleware = (
   req: AuthenticatedRequest,
   _res: Response,
   next: NextFunction,
@@ -38,7 +38,7 @@ export const authMockMiddleware = (
     return;
   }
 
-  req.mockUser = { id: payload.sub, role: payload.rol, email: payload.email, name: payload.nombre };
+  req.sessionUser = { id: payload.sub, role: payload.rol, email: payload.email, name: payload.nombre };
   next();
 };
 
@@ -46,7 +46,7 @@ export const requireRoles = (...allowedRoles: UserRole[]) => {
   return (req: AuthenticatedRequest, _res: Response, next: NextFunction): void => {
     void _res;
 
-    const role = req.mockUser?.role;
+    const role = req.sessionUser?.role;
 
     if (!role) {
       next(new AppError('No autenticado: iniciá sesión', 401));

@@ -1,5 +1,5 @@
 import { Response } from 'express';
-import { AuthenticatedRequest } from '../middlewares/authMock.middleware';
+import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { DashboardService } from '../services/dashboard.service';
 import { sendSuccess } from '../utils/apiResponse';
 

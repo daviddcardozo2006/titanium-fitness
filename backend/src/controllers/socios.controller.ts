@@ -1,14 +1,14 @@
 import { Response } from 'express';
 import { Profesor, PROFESORES } from '../interfaces/asistencias.interface';
 import { ActualizarSocioInput, CrearSocioBody, ICuentasSocioPort } from '../interfaces/socios.interface';
-import { AuthenticatedRequest } from '../middlewares/authMock.middleware';
+import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { SociosService } from '../services/socios.service';
 import { sendPaginated, sendSuccess } from '../utils/apiResponse';
 import { parseListQueryParams } from '../utils/queryProcessor';
 
 /** El profesor que da el alta sale de la sesión, nunca del body. */
 const profesorDeSesion = (req: AuthenticatedRequest): Profesor | undefined => {
-  const nombre = req.mockUser?.name?.trim().split(/\s+/)[0]?.toLowerCase();
+  const nombre = req.sessionUser?.name?.trim().split(/\s+/)[0]?.toLowerCase();
   return PROFESORES.find((p) => p.toLowerCase() === nombre);
 };
 
@@ -27,8 +27,8 @@ export class SociosController {
   getById = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     const id = String(req.params.id);
     const socio =
-      req.mockUser?.role === 'SOCIO'
-        ? await this.service.getPropio(id, await this.cuentas.socioIdDeUsuario(req.mockUser.id))
+      req.sessionUser?.role === 'SOCIO'
+        ? await this.service.getPropio(id, await this.cuentas.socioIdDeUsuario(req.sessionUser.id))
         : await this.service.getById(id);
     sendSuccess(res, socio);
   };

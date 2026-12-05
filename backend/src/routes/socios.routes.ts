@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { SociosController } from '../controllers/socios.controller';
 import { actualizarSocioSchema, crearSocioSchema } from '../interfaces/socios.interface';
-import { requireRoles } from '../middlewares/authMock.middleware';
+import { requireRoles } from '../middlewares/auth.middleware';
 import { validateBody } from '../middlewares/validate';
 import { AuthRepository } from '../repositories/auth.repository';
 import { PlanesRepository } from '../repositories/planes.repository';

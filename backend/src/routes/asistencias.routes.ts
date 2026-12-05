@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { AsistenciasController } from '../controllers/asistencias.controller';
 import { actualizarAsistenciaSchema, checkInSchema } from '../interfaces/asistencias.interface';
-import { requireRoles } from '../middlewares/authMock.middleware';
+import { requireRoles } from '../middlewares/auth.middleware';
 import { validateBody } from '../middlewares/validate';
 import { AsistenciasRepository, SociosCuotaAdapter } from '../repositories/asistencias.repository';
 import { sociosRepository } from '../repositories/socios.repository';

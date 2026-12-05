@@ -1,6 +1,6 @@
 import { Response } from 'express';
 import { LoginInput, RegisterInput } from '../interfaces/auth.interface';
-import { AuthenticatedRequest } from '../middlewares/authMock.middleware';
+import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { AuthService } from '../services/auth.service';
 import { sendSuccess } from '../utils/apiResponse';
 
@@ -24,7 +24,7 @@ export class AuthController {
   };
 
   me = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-    const user = await this.service.me(String(req.mockUser?.id));
+    const user = await this.service.me(String(req.sessionUser?.id));
     sendSuccess(res, user);
   };
 }
