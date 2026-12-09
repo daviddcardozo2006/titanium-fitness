@@ -1,14 +1,14 @@
 import { Response } from 'express';
 import { Profesor, PROFESORES } from '../interfaces/asistencias.interface';
 import { ActualizarPagoInput, RegistrarPagoBody } from '../interfaces/pagos.interface';
-import { AuthenticatedRequest } from '../middlewares/authMock.middleware';
+import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { PagosService } from '../services/pagos.service';
 import { sendPaginated, sendSuccess } from '../utils/apiResponse';
 import { parseListQueryParams } from '../utils/queryProcessor';
 
 /** El profesor que cobra sale de la sesión, nunca del body. */
 const profesorDeSesion = (req: AuthenticatedRequest): Profesor | undefined => {
-  const nombre = req.mockUser?.name?.trim().split(/\s+/)[0]?.toLowerCase();
+  const nombre = req.sessionUser?.name?.trim().split(/\s+/)[0]?.toLowerCase();
   return PROFESORES.find((p) => p.toLowerCase() === nombre);
 };
 

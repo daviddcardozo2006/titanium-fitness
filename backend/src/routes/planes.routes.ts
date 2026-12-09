@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { PlanesController } from '../controllers/planes.controller';
-import { requireRoles } from '../middlewares/authMock.middleware';
+import { requireRoles } from '../middlewares/auth.middleware';
 import { PlanesRepository } from '../repositories/planes.repository';
 import { PlanesService } from '../services/planes.service';
 

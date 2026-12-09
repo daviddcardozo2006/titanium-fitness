@@ -1,13 +1,13 @@
 import { Response } from 'express';
 import { ActualizarAsistenciaInput, CheckInBody, Profesor, PROFESORES } from '../interfaces/asistencias.interface';
-import { AuthenticatedRequest } from '../middlewares/authMock.middleware';
+import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { AsistenciasService } from '../services/asistencias.service';
 import { sendPaginated, sendSuccess } from '../utils/apiResponse';
 import { parseListQueryParams } from '../utils/queryProcessor';
 
 /** El profesor que registra el ingreso sale de la sesión, nunca del body. */
 const profesorDeSesion = (req: AuthenticatedRequest): Profesor | undefined => {
-  const nombre = req.mockUser?.name?.trim().split(/\s+/)[0]?.toLowerCase();
+  const nombre = req.sessionUser?.name?.trim().split(/\s+/)[0]?.toLowerCase();
   return PROFESORES.find((p) => p.toLowerCase() === nombre);
 };
 

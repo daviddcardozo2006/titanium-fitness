@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { AuthController } from '../controllers/auth.controller';
 import { forgotPasswordSchema, loginSchema, registerSchema } from '../interfaces/auth.interface';
-import { requireRoles } from '../middlewares/authMock.middleware';
+import { requireRoles } from '../middlewares/auth.middleware';
 import { validateBody } from '../middlewares/validate';
 import { AuthRepository } from '../repositories/auth.repository';
 import { AuthService } from '../services/auth.service';

@@ -1,7 +1,7 @@
 import { Response } from 'express';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { actualizarAsistenciaSchema, checkInSchema } from '../interfaces/asistencias.interface';
-import { AuthenticatedRequest } from '../middlewares/authMock.middleware';
+import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { AppError } from '../middlewares/errorHandler';
 import { validateBody } from '../middlewares/validate';
 import { buildSociosMock } from '../mocks/socios.mock';
@@ -53,7 +53,7 @@ describe('AsistenciasController', () => {
   it('registra el check-in a nombre del profesor de la sesión, aunque el body diga otro', async () => {
     const res = await ejecutar(checkInSchema, controller.create, {
       body: { dni: '30123456', registrado_por: 'Fer' },
-      mockUser: sesion('Lauti'),
+      sessionUser: sesion('Lauti'),
     });
 
     expect(res.statusCode).toBe(201);
@@ -62,20 +62,20 @@ describe('AsistenciasController', () => {
 
   it('responde 401 si la sesión no corresponde a un profesor', async () => {
     await expect(
-      ejecutar(checkInSchema, controller.create, { body: { dni: '30123456' }, mockUser: sesion('Pedro') }),
+      ejecutar(checkInSchema, controller.create, { body: { dni: '30123456' }, sessionUser: sesion('Pedro') }),
     ).rejects.toMatchObject({ statusCode: 401 });
   });
 
   it('la corrección manual no cambia quién registró el ingreso', async () => {
     const creado = await ejecutar(checkInSchema, controller.create, {
       body: { dni: '30123456' },
-      mockUser: sesion('Ale'),
+      sessionUser: sesion('Ale'),
     });
 
     const editado = await ejecutar(actualizarAsistenciaSchema, controller.update, {
       params: { id: String(creado.body.data.id) },
       body: { registrado_por: 'Fer', observacion: 'Corrección manual' },
-      mockUser: sesion('Fer', 'ADMIN'),
+      sessionUser: sesion('Fer', 'ADMIN'),
     });
 
     expect(editado.body.data).toMatchObject({ registrado_por: 'Ale', observacion: 'Corrección manual' });

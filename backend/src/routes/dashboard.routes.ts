@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { DashboardController } from '../controllers/dashboard.controller';
-import { requireRoles } from '../middlewares/authMock.middleware';
+import { requireRoles } from '../middlewares/auth.middleware';
 import { sociosRepository } from '../repositories/socios.repository';
 import { DashboardService } from '../services/dashboard.service';
 
